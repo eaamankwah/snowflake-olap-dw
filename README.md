@@ -1,4 +1,4 @@
-# ❄️ Yelp + Climate Data Warehouse — Snowflake Native Cloud
+# Snowflake OLAP Data Warhouse
 
 <div align="center">
 
@@ -16,7 +16,7 @@
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Business Problem](#-business-problem)
 - [Architecture](#-architecture)
@@ -34,7 +34,7 @@
 
 ---
 
-## 🎯 Business Problem
+## Business Problem
 
 > **"Do weather conditions — specifically rainfall and temperature — measurably influence the star ratings customers give to restaurants and local businesses on Yelp?"**
 
@@ -44,16 +44,16 @@ The restaurant industry is deeply weather-sensitive. Consumer decisions — whet
 
 | Objective | Description |
 |-----------|-------------|
-| 🌧️ Weather-Rating Correlation | Measure how precipitation and temperature affect star ratings |
-| 🏢 Category Resilience | Which business types are most resilient to rainy-day rating drops |
-| 📅 Seasonal Trends | Track seasonal review patterns by city and climate zone |
-| 😷 COVID Impact | Quantify how pandemic restrictions affected post-reopening ratings |
-| 📍 Geographic Analysis | Map rating patterns by city, state, and region |
-| ⏰ Traffic Patterns | Correlate check-in foot traffic with daily weather conditions |
+|  Weather-Rating Correlation | Measure how precipitation and temperature affect star ratings |
+|  Category Resilience | Which business types are most resilient to rainy-day rating drops |
+|  Seasonal Trends | Track seasonal review patterns by city and climate zone |
+|  COVID Impact | Quantify how pandemic restrictions affected post-reopening ratings |
+|  Geographic Analysis | Map rating patterns by city, state, and region |
+|  Traffic Patterns | Correlate check-in foot traffic with daily weather conditions |
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 The pipeline follows a **classic Medallion (3-layer) architecture** implemented natively on Snowflake, flowing from raw source files through increasingly refined layers to Power BI reporting.
 
@@ -220,7 +220,7 @@ flowchart TD
 
 ---
 
-## 📦 Datasets
+## Datasets
 
 ### Yelp Open Dataset (6 JSON files · NDJSON format)
 
@@ -233,7 +233,7 @@ flowchart TD
 | `yelp_academic_dataset_checkin.json` | ~131K records → millions of events | `business_id`, `date` (comma-separated timestamps) |
 | `yelp_academic_dataset_covid_features.json` | ~57K | `business_id`, `highlights`, `delivery_or_takeout`, `temporary_closed` |
 
-> 🔗 Download: [Yelp Open Dataset](https://www.yelp.com/dataset)
+ Download: [Yelp Open Dataset](https://www.yelp.com/dataset)
 
 ### NOAA Climate Data (2 CSV files)
 
@@ -242,23 +242,35 @@ flowchart TD
 | `precipitation.csv` | `date`, `precipitation` (inches), `precipitation_normal` | `-9999` sentinel for missing values → converted to `NULL` in ODS |
 | `temperature.csv` | `date`, `min`, `max`, `normal_min`, `normal_max` (°F) | `-9999` sentinel cleaning; `temp_avg` derived as `(min+max)/2` |
 
-> 🔗 Download: [NOAA Daily Summaries](https://www.ncei.noaa.gov/products/land-based-station/local-climatological-data)
+> Download: [NOAA Daily Summaries](https://www.ncei.noaa.gov/products/land-based-station/local-climatological-data)
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
-```
-yelp-climate-dw/
-│
+
+## Project Structure
+
+```text
+snowflake-olap-dw/
+├── data/
+│   ├── precipitation-inch.csv
+│   └── temperature-degreef.csv
+├── docs/
+│   ├── Dataset_User_Agreement.pdf
+│   ├── mermaid_diagram.png
+│   └── Yelp_Dataset_Documentation_and_ToS.pdf
+├── reports/
+│   ├── DW_Design_Report.pdf
+│   └── Yelp_Climate_Dashboard.pdf
 ├── sql/
-│   └── Yelp_Climate_DW_Snowflake_Final.sql    # Complete pipeline (all sections)
-│
-├── README.md                                   # This file
-│
-└── docs/
-    ├── DW_Design_Report.docx                   # Full project design report
-    └── design_report.docx                      # Supporting screenshots & diagrams
+│   ├── 01script_raw_to_staging.sql
+│   ├── 02sql_transform_staging_to_ods.sql
+│   ├── 03sql_yelp_climate_integration_view.sql
+│   ├── 04sql_move_data_from_ods_to_dwh.sql
+│   └── 05sql_query_reports.sql
+├── .gitignore
+└── README.md
 ```
 
 ### SQL Script Sections
@@ -277,7 +289,7 @@ yelp-climate-dw/
 
 ---
 
-## 🗂️ Schema Design
+## Schema Design
 
 ### Staging Layer
 
@@ -388,7 +400,7 @@ PRECIPITATION ── joined via ───► REVIEW (review_date = precip_date)
 | `checkin_hour` | `INT` | Hour 0–23 for peak-traffic analysis |
 | `day_of_week` | `VARCHAR(10)` | e.g. `'Mon'`, `'Sat'` |
 
-> ⚠️ **Requires MEDIUM warehouse** — source stores all timestamps as a single comma-separated string per business; `LATERAL FLATTEN` with `SPLIT_TO_TABLE` explodes these into individual rows.
+>  **Requires MEDIUM warehouse** — source stores all timestamps as a single comma-separated string per business; `LATERAL FLATTEN` with `SPLIT_TO_TABLE` explodes these into individual rows.
 </details>
 
 <details>
@@ -528,7 +540,7 @@ A classic **Kimball star schema** with one central fact table and five conformed
 
 ---
 
-## 🚀 Setup Guide
+## Setup Guide
 
 ### Prerequisites
 
@@ -567,7 +579,7 @@ PUT file:///path/to/precipitation.csv  @YELP_DW.STAGING.CLIMATE_STAGE  AUTO_COMP
 PUT file:///path/to/temperature.csv    @YELP_DW.STAGING.CLIMATE_STAGE  AUTO_COMPRESS=TRUE OVERWRITE=TRUE PARALLEL=4;
 ```
 
-> 💡 **PARALLEL tuning guide:**
+> **PARALLEL tuning guide:**
 > - `< 500 MB` → `PARALLEL=4` (default)
 > - `500 MB – 2 GB` → `PARALLEL=8`
 > - `2 GB – 5 GB` → `PARALLEL=16` (use for `review.json` and `user.json`)
@@ -584,7 +596,7 @@ Section 0  →  Section A  →  Section B1  →  Section B2  →  Section B3
 
 ---
 
-## ▶️ Execution Order
+## Execution Order
 
 ```
 0  ── Environment Setup (X-SMALL)
@@ -629,7 +641,7 @@ C3 ── Reports (SMALL)
 
 ---
 
-## 📊 Reports & Analytics
+## Reports & Analytics
 
 Seven SQL reports are implemented against the DWH star schema, all queryable directly or saved as Snowflake VIEWs for Power BI:
 
@@ -657,7 +669,9 @@ Set star schema relationships in Power BI Model view using the surrogate keys (`
 
 ---
 
-## 💰 Warehouse Sizing & Cost
+A full write-up of the methodology, results framing and business value is available in [Snowflake OLAP Data Warehouse Report](reports/ DW_Design_Report.pdf)
+
+## Warehouse Sizing & Cost
 
 ### Per-Operation Sizing Guide
 
@@ -689,7 +703,7 @@ Set star schema relationships in Power BI Model view using the surrogate keys (`
 
 ---
 
-## 🔧 Key Technical Decisions
+## Key Technical Decisions
 
 ### Why Snowflake `VARIANT` for JSON?
 Snowflake's native `VARIANT` type stores semi-structured JSON without any schema enforcement at load time. This means all 6 Yelp JSON files can be ingested via `COPY INTO` without defining every field upfront — fields are parsed only at query time using `raw_data:field_name::TYPE` syntax, giving full schema-on-read flexibility.
@@ -708,7 +722,7 @@ NOAA uses `-9999` as a sentinel value for missing sensor readings. If these valu
 
 ---
 
-## 📚 References
+## References
 
 - [Yelp Open Dataset](https://www.yelp.com/dataset)
 - [NOAA Daily Summaries](https://www.ncei.noaa.gov/products/land-based-station/local-climatological-data)
