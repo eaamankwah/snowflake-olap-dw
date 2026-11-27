@@ -248,9 +248,6 @@ flowchart TD
 
 ##  Project Structure
 
-
-## Project Structure
-
 ```text
 snowflake-olap-dw/
 ├── data/
@@ -669,7 +666,7 @@ Set star schema relationships in Power BI Model view using the surrogate keys (`
 
 ---
 
-A full write-up of the methodology, results framing and business value is available in [Snowflake OLAP Data Warehouse Report](reports/ DW_Design_Report.pdf)
+A full write-up of the methodology, results framing and business value is available in [Snowflake OLAP Data Warehouse Report](reports/DW_Design_Report.pdf)
 
 ## Warehouse Sizing & Cost
 
